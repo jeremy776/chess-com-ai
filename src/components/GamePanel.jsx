@@ -3,7 +3,6 @@ import {
   Flag, 
   Undo2, 
   Lightbulb, 
-  Share2, 
   Download, 
   Settings, 
   Compass, 

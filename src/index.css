@@ -25,7 +25,8 @@
   --cc-green-pawn: #81b64c;
 
   /* Sizing matching Chess.com */
-  --board-size: min(calc(100vh - 96px), calc(100vw - 580px), 740px);
+  --sidebar-width: 170px;
+  --board-size: min(calc(100vh - 90px), calc(100vw - 620px), 740px);
   --panel-height: calc(var(--board-size) + 78px);
 }
 
@@ -61,14 +62,14 @@ body {
    LEFT SIDEBAR (CHESS.COM SIDEBAR MATCHING IMAGE 1)
    ========================================================== */
 .cc-nav-sidebar {
-  width: 135px;
+  width: var(--sidebar-width);
   background-color: var(--cc-synth-sidebar);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-right: 1px solid var(--cc-synth-border);
   display: flex;
   flex-direction: column;
-  padding: 10px 8px 12px 8px;
+  padding: 14px 12px 16px 12px;
   flex-shrink: 0;
   height: 100vh;
   position: relative;
@@ -79,13 +80,13 @@ body {
 .cc-brand {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 8px 18px 8px;
+  gap: 10px;
+  padding: 6px 8px 24px 8px;
   cursor: pointer;
 }
 
 .cc-brand-text {
-  font-size: 19px;
+  font-size: 21px;
   font-weight: 800;
   letter-spacing: -0.5px;
   line-height: 1;
@@ -102,21 +103,21 @@ body {
 .cc-nav-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   flex: 1;
 }
 
 .cc-nav-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  padding: 9px 10px;
+  padding: 10px 14px;
   background: transparent;
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
   color: #d1d5db;
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -134,7 +135,7 @@ body {
 }
 
 .cc-menu-emoji {
-  font-size: 16px;
+  font-size: 18px;
   display: inline-flex;
 }
 

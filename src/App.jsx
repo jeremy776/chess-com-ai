@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { Chess } from 'chess.js';
 import { NavigationSidebar } from './components/NavigationSidebar';
 import { Chessboard } from './components/Chessboard';
@@ -6,7 +6,7 @@ import { PlayerHeader } from './components/PlayerHeader';
 import { GamePanel } from './components/GamePanel';
 import { BotSelectorModal } from './components/BotSelectorModal';
 import { GameOverModal } from './components/GameOverModal';
-import { BOTS, evaluateBoard, getBestMove } from './ai/chessEngine';
+import { BOTS, getBestMove } from './ai/chessEngine';
 import {
   playMoveSound,
   playCaptureSound,
@@ -20,8 +20,8 @@ export function App() {
   const [fen, setFen] = useState(chess.fen());
   const [selectedBotId, setSelectedBotId] = useState('tj');
   const [isAiThinking, setIsAiThinking] = useState(false);
-  const [isFlipped, setIsFlipped] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
+  const [isFlipped] = useState(false);
+  const [isMuted] = useState(false);
   const [history, setHistory] = useState([]);
   const [lastMove, setLastMove] = useState(null);
   const [botQuote, setBotQuote] = useState("You're trying to muscle in on my chess turf?");
@@ -44,6 +44,7 @@ export function App() {
 
   // Calculate captured pieces
   const { capturedWhite, capturedBlack, materialDiff } = useMemo(() => {
+    if (!fen) return { capturedWhite: [], capturedBlack: [], materialDiff: 0 };
     const fullSet = { p: 8, n: 2, b: 2, r: 2, q: 1 };
     const currentCounts = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } };
 
@@ -192,7 +193,7 @@ export function App() {
             }, 180);
           }
         }
-      } catch (err) {
+      } catch {
         // Illegal move
       }
     },

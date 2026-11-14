@@ -28,36 +28,6 @@ export const NavigationSidebar = () => {
           <span className="cc-menu-emoji">♟️</span>
           <span className="cc-nav-label">Play</span>
         </button>
-
-        <button className="cc-nav-item">
-          <span className="cc-menu-emoji">🧩</span>
-          <span className="cc-nav-label">Puzzles</span>
-        </button>
-
-        <button className="cc-nav-item">
-          <span className="cc-menu-emoji">🎓</span>
-          <span className="cc-nav-label">Learn</span>
-        </button>
-
-        <button className="cc-nav-item">
-          <span className="cc-menu-emoji">🏋️</span>
-          <span className="cc-nav-label">Train</span>
-        </button>
-
-        <button className="cc-nav-item">
-          <span className="cc-menu-emoji">👓</span>
-          <span className="cc-nav-label">Watch</span>
-        </button>
-
-        <button className="cc-nav-item">
-          <span className="cc-menu-emoji">👥</span>
-          <span className="cc-nav-label">Community</span>
-        </button>
-
-        <button className="cc-nav-item">
-          <span className="cc-menu-emoji">•••</span>
-          <span className="cc-nav-label">Other</span>
-        </button>
       </nav>
 
       {/* Bottom Section */}

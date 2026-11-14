@@ -12,7 +12,6 @@ export const PlayerHeader = ({
   isThinking = false,
   capturedPieces = [],
   materialDiff = 0,
-  speechQuote = '',
   color = 'w',
   onOpenBotModal = null
 }) => {

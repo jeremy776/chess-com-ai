@@ -10,7 +10,7 @@ function playSound(path, muted = false) {
     const audio = soundCache[path];
     audio.currentTime = 0;
     audio.play().catch(() => {});
-  } catch (e) {
+  } catch {
     // Audio play prevented or not supported
   }
 }
