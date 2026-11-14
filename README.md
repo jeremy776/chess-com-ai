@@ -11,7 +11,10 @@
 
 **A lightweight, responsive, and aesthetic Chess.com clone featuring AI bot personalities, authentic Synthwave/Miami Dusk styling, dynamic comic dialogue, and realistic sound effects.**
 
-[Live Demo](#-getting-started) • [Features](#-key-features) • [Bot Roster](#-bot-roster) • [AI Architecture](#-ai-engine-architecture) • [Contributing](#-contributing)
+> 🔬 **Research & Reverse Engineering Project**:  
+> Project ini dibuat dan dikembangkan sebagai studi riset (*experimental reverse engineering*) untuk membedah, menganalisis, dan merekonstruksi cara kerja AI Engine serta kepribadian bot pada platform [Chess.com Play Computer](https://www.chess.com/play/computer) menggunakan bantuan instrumen **REA** (*Reverse Engineering Assistant*).
+
+[Live Demo](#-getting-started) • [Research & Reverse Engineering](#-research--reverse-engineering-with-rea) • [Features](#-key-features) • [Bot Roster](#-bot-roster) • [AI Architecture](#-ai-engine-architecture) • [Contributing](#-contributing)
 
 </div>
 
@@ -24,6 +27,29 @@ Chess AI Arena brings the full desktop Chess.com bot-match experience into a fas
 - **Synthwave Sunset Palm Aesthetic**: High-resolution Miami Dusk backdrop, translucent frosted-glass panels (`backdrop-filter: blur`), and vibrant Ocean Teal chessboard.
 - **Authentic SFX**: Audio feedback for moves, captures, checks, checkmates, and game endings.
 - **Dynamic Dialogue**: Comic-style speech bubbles with personality-driven lines that react to in-game events.
+
+---
+
+## 🔬 Research & Reverse Engineering with REA
+
+Project ini berawal dari eksplorasi mendalam menggunakan **REA** (*Reverse Engineering Assistant*) terhadap endpoint dan bundel web [Chess.com Play Computer](https://www.chess.com/play/computer) untuk mengungkap arsitektur sistem catur AI modern:
+
+### 1. Dekonstruksi Cara Kerja AI Engine Chess.com
+Melalui analisis alur runtime JavaScript dan inspeksi payload:
+- **Client-Side Engine & WASM vs Worker**: Chess.com menggunakan perpaduan Web Workers dengan engine Stockfish (berbasis WebAssembly / Emscripten) untuk bot tingkat lanjut, serta modul evaluasi yang disesuaikan untuk bot pemula hingga menengah.
+- **Bot Persona & Heuristics Tuning**: Bot tidak hanya bermain dengan "kedalaman langkah" murni, melainkan diatur melalui parameter kepribadian:
+  - *Depth Limiter*: Membatasi horizon pencarian (misal: bot pemula dibatasi ke depth 1-2).
+  - *Blunder Injection Frequency*: Probabilitas memilih langkah suboptimal secara acak agar terkesan manusiawi.
+  - *Specialty & Opening Biases*: Bot seperti **TJ** (1800) memiliki bias pembukaan *Barnes Opening* (`1. f3 e6`), sementara **Nelson** (1300) diprogram untuk melancarkan serangan dini agresif menggunakan Queen (`queenAttackBias`).
+  - *Contextual Dialogue Triggers*: Kalimat dialog bot terikat pada status papan (`onStart`, `onCapture`, `onCheck`, `onBlunder`, `onWin`, `onLose`).
+
+### 2. Rekonstruksi & Asset Mapping
+Menggunakan inspeksi REA terhadap bundel CDN resmi:
+- **Tema Visual**: Menemukan dan memetakan tekstur asli latar belakang Synthwave Miami Dusk, palet papan Ocean Teal, dan set bidak vektor 12-karakter (`nw662`).
+- **Audio Feedback**: Mengidentifikasi URL audio resmi untuk feedback langkah (`move-self`, `move-opponent`, `capture`, `check`, `game-win`, `game-lose`).
+- **Bot Avatars**: Memanfaatkan metadata publik dan CDN gambar resmi (`images.chesscomfiles.com`) untuk merender profil karakter bot otentik.
+
+Hasil analisis ini kemudian direkonstruksi secara modular dalam implementasi React 19 + Minimax Engine di proyek ini.
 
 ---
 
