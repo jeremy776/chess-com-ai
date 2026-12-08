@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React from 'react';
 import { 
   Flag, 
   Undo2, 
@@ -35,13 +35,14 @@ export const GamePanel = ({
   hintMove,
   isAiThinking,
   gameOver,
-  onOpenBotModal
+  onOpenBotModal,
+  playerColor = 'w',
+  sideToMove = 'w',
+  onSelectColor,
+  onSubmitMove
 }) => {
-  const historyEndRef = useRef(null);
-
-  useEffect(() => {
-    historyEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [history]);
+  const [moveInput, setMoveInput] = React.useState('');
+  const [moveInputError, setMoveInputError] = React.useState('');
 
   // Group moves into pairs (1. e4 c5)
   const movePairs = [];
@@ -68,13 +69,67 @@ export const GamePanel = ({
     return 'Barnes Opening';
   };
 
+  const submitTextMove = (event) => {
+    event.preventDefault();
+    const match = moveInput.trim().match(/^([a-h][1-8])\s*(?:-|\s)\s*([a-h][1-8])(?:\s*=\s*([qrbn]))?$/i);
+    if (!match) {
+      setMoveInputError('Format: b2 f6 atau b2-f6.');
+      return;
+    }
+
+    const result = onSubmitMove?.({
+      from: match[1].toLowerCase(),
+      to: match[2].toLowerCase(),
+      ...(match[3] ? { promotion: match[3].toLowerCase() } : {})
+    });
+    if (result?.ok) {
+      setMoveInput('');
+      setMoveInputError('');
+    } else {
+      setMoveInputError(result?.message || 'Langkah tidak legal pada posisi ini.');
+    }
+  };
+
   return (
     <div className="cc-synth-panel">
       {/* Tab Header: 💻 Play Bots */}
       <div className="cc-synth-tab-header">
         <Monitor size={17} className="text-cyan-400" />
-        <span className="cc-synth-tab-title">Play Bots</span>
+        <span className="cc-synth-tab-title">Belajar Catur</span>
       </div>
+
+      <div className="cc-learning-controls">
+        <span>Sisi yang kamu mainkan</span>
+        <div className="cc-learning-color-options">
+          {['w', 'b'].map((color) => (
+            <button
+              key={color}
+              className={`cc-learning-color-btn ${playerColor === color ? 'selected' : ''}`}
+              onClick={() => onSelectColor?.(color)}
+              aria-pressed={playerColor === color}
+            >
+              {color === 'w' ? 'Putih' : 'Hitam'}
+            </button>
+          ))}
+        </div>
+        <small>Giliran {sideToMove === 'w' ? 'Putih' : 'Hitam'} · Masukkan langkah lawan di papan.</small>
+      </div>
+
+      <form className="cc-move-input-form" onSubmit={submitTextMove}>
+        <label htmlFor="chess-move-input">Masukkan langkah</label>
+        <div className="cc-move-input-row">
+          <input
+            id="chess-move-input"
+            value={moveInput}
+            onChange={(event) => { setMoveInput(event.target.value); setMoveInputError(''); }}
+            placeholder="Contoh: b2 f4"
+            autoComplete="off"
+            disabled={gameOver || isAiThinking}
+          />
+          <button type="submit" disabled={gameOver || isAiThinking || !moveInput.trim()}>Masukkan</button>
+        </div>
+        {moveInputError && <small className="cc-move-input-error" role="alert">{moveInputError}</small>}
+      </form>
 
       {/* Bot Portrait & White Speech Bubble */}
       <div className="cc-synth-bot-section" onClick={onOpenBotModal} title="Klik untuk ganti bot">
@@ -104,7 +159,7 @@ export const GamePanel = ({
 
       {/* Opening & Tool Bar Header */}
       <div className="cc-synth-opening-bar">
-        <span className="cc-opening-name">{getOpeningName()}</span>
+        <span className="cc-opening-name">{history.length ? getOpeningName() : 'Posisi awal'}</span>
         <div className="cc-opening-tools">
           <Trash2 size={14} className="cc-opening-icon" onClick={onResetGame} title="Hapus papan / Reset" />
           <Compass size={14} className="cc-opening-icon" title="Analisis Pembukaan" />
@@ -116,7 +171,7 @@ export const GamePanel = ({
         <div className="cc-synth-move-rows">
           {movePairs.length === 0 ? (
             <div className="cc-synth-empty-moves">
-              <span>Lakukan langkah pertamamu!</span>
+              <span>Masukkan langkah lawan atau lihat saran untuk giliranmu.</span>
             </div>
           ) : (
             movePairs.map((pair, index) => {
@@ -134,7 +189,6 @@ export const GamePanel = ({
               );
             })
           )}
-          <div ref={historyEndRef} />
         </div>
       </div>
 
@@ -142,7 +196,7 @@ export const GamePanel = ({
       {hintMove && (
         <div className="cc-synth-hint-banner">
           <Lightbulb size={15} className="text-yellow-300" />
-          <span>Saran: <strong>{hintMove.from} ke {hintMove.to}</strong> ({hintMove.san})</span>
+          <span>Saran AI: <strong>{hintMove.from} ke {hintMove.to}</strong> ({hintMove.san})</span>
         </div>
       )}
 
@@ -160,7 +214,7 @@ export const GamePanel = ({
         <button 
           className="cc-synth-tool-btn" 
           onClick={onUndoMove}
-          disabled={history.length < 2 || isAiThinking || gameOver}
+          disabled={history.length < 1 || isAiThinking || gameOver}
           title="Undo / Tarik Kembali Langkah"
         >
           <Undo2 size={20} />
@@ -169,7 +223,7 @@ export const GamePanel = ({
         <button 
           className="cc-synth-tool-btn" 
           onClick={onGetHint}
-          disabled={isAiThinking || gameOver}
+          disabled={isAiThinking || gameOver || sideToMove !== playerColor}
           title="Minta Rekomendasi Langkah (Hint)"
         >
           <Lightbulb size={20} />

@@ -182,7 +182,7 @@ export const BOTS = [
     flag: '🌐',
     avatar: '🤖',
     color: '#a855f7',
-    depth: 4,
+    depth: 3,
     blunderRate: 0.0,
     bio: 'Algoritma Minimax Alpha-Beta dengan perhitungan optimal.',
     quotes: {
@@ -302,9 +302,6 @@ export async function getBestMove(fen, botId) {
 
   if (moves.length === 0) return null;
 
-  const thinkDelay = Math.min(1000, 300 + bot.depth * 150);
-  await new Promise((resolve) => setTimeout(resolve, thinkDelay));
-
   if (Math.random() < bot.blunderRate && moves.length > 1) {
     const randomMove = moves[Math.floor(Math.random() * moves.length)];
     return { move: randomMove, evalScore: 0 };
@@ -313,12 +310,14 @@ export async function getBestMove(fen, botId) {
   const isMaximizing = chess.turn() === 'w';
   let bestMove = null;
   let bestScore = isMaximizing ? -Infinity : Infinity;
+  let alpha = -Infinity;
+  let beta = Infinity;
 
   const orderedMoves = orderMoves(moves);
 
   for (const move of orderedMoves) {
     chess.move(move);
-    const score = minimax(chess, bot.depth - 1, -Infinity, Infinity, !isMaximizing);
+    const score = minimax(chess, bot.depth - 1, alpha, beta, !isMaximizing);
     chess.undo();
 
     let bonus = 0;
@@ -333,11 +332,13 @@ export async function getBestMove(fen, botId) {
         bestScore = currentScore;
         bestMove = move;
       }
+      alpha = Math.max(alpha, bestScore);
     } else {
       if (currentScore < bestScore) {
         bestScore = currentScore;
         bestMove = move;
       }
+      beta = Math.min(beta, bestScore);
     }
   }
 

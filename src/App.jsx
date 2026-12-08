@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { Chess } from 'chess.js';
 import { NavigationSidebar } from './components/NavigationSidebar';
 import { Chessboard } from './components/Chessboard';
@@ -6,7 +6,7 @@ import { PlayerHeader } from './components/PlayerHeader';
 import { GamePanel } from './components/GamePanel';
 import { BotSelectorModal } from './components/BotSelectorModal';
 import { GameOverModal } from './components/GameOverModal';
-import { BOTS, getBestMove } from './ai/chessEngine';
+import { BOTS } from './ai/chessEngine';
 import {
   playMoveSound,
   playCaptureSound,
@@ -18,9 +18,12 @@ import {
 export function App() {
   const [chess] = useState(() => new Chess());
   const [fen, setFen] = useState(chess.fen());
-  const [selectedBotId, setSelectedBotId] = useState('tj');
+  const [selectedBotId, setSelectedBotId] = useState('stockbot');
+  const [playerColor, setPlayerColor] = useState('w');
   const [isAiThinking, setIsAiThinking] = useState(false);
-  const [isFlipped] = useState(false);
+  const analysisWorkerRef = useRef(null);
+  const analysisRequestRef = useRef(0);
+  const isFlipped = playerColor === 'b';
   const [isMuted] = useState(false);
   const [history, setHistory] = useState([]);
   const [lastMove, setLastMove] = useState(null);
@@ -39,8 +42,7 @@ export function App() {
     [selectedBotId]
   );
 
-  const playerColor = isFlipped ? 'b' : 'w';
-  const aiColor = isFlipped ? 'w' : 'b';
+  const aiColor = playerColor === 'w' ? 'b' : 'w';
 
   // Calculate captured pieces
   const { capturedWhite, capturedBlack, materialDiff } = useMemo(() => {
@@ -122,51 +124,50 @@ export function App() {
     [playerColor, isMuted, selectedBot]
   );
 
-  // Trigger AI move
+  // Compute a recommendation for the selected side without playing it.
   const triggerAiMove = useCallback(
-    async (currentChess) => {
-      if (currentChess.isGameOver()) return;
+    (currentChess) => {
+      if (currentChess.isGameOver() || currentChess.turn() !== playerColor) return;
+      analysisWorkerRef.current?.terminate();
+      const requestId = ++analysisRequestRef.current;
+      const worker = new Worker(new URL('./ai/chessWorker.js', import.meta.url), { type: 'module' });
+      analysisWorkerRef.current = worker;
       setIsAiThinking(true);
-
-      try {
-        const result = await getBestMove(currentChess.fen(), selectedBotId);
-        if (result && result.move) {
-          const moveResult = currentChess.move(result.move);
-          if (moveResult) {
-            setFen(currentChess.fen());
-            setLastMove({ from: moveResult.from, to: moveResult.to });
-            setHistory([...currentChess.history({ verbose: true })]);
-
-            if (moveResult.captured) {
-              playCaptureSound(isMuted);
-              setBotQuote(selectedBot.quotes.capture);
-            } else {
-              playMoveSound(isMuted);
-            }
-
-            if (currentChess.inCheck()) {
-              playCheckSound(isMuted);
-              setBotQuote(selectedBot.quotes.check);
-            }
-
-            checkGameEnd(currentChess);
-          }
-        }
-      } catch (err) {
-        console.error('AI move error:', err);
-      } finally {
+      worker.onmessage = ({ data }) => {
+        if (requestId !== analysisRequestRef.current) return;
+        if (data.result?.move) setHintMove(data.result.move);
         setIsAiThinking(false);
-      }
+        worker.terminate();
+        analysisWorkerRef.current = null;
+      };
+      worker.onerror = (error) => {
+        console.error('AI analysis error:', error);
+        if (requestId === analysisRequestRef.current) setIsAiThinking(false);
+        worker.terminate();
+        if (analysisWorkerRef.current === worker) analysisWorkerRef.current = null;
+      };
+      worker.postMessage({ fen: currentChess.fen(), botId: selectedBotId });
     },
-    [selectedBotId, isMuted, selectedBot, checkGameEnd]
+    [selectedBotId, playerColor]
   );
+
+  const cancelAnalysis = useCallback(() => {
+    analysisRequestRef.current += 1;
+    analysisWorkerRef.current?.terminate();
+    analysisWorkerRef.current = null;
+    setIsAiThinking(false);
+  }, []);
+
+  useEffect(() => () => analysisWorkerRef.current?.terminate(), []);
+
+  useEffect(() => {
+    if (!gameOver && chess.turn() === playerColor) triggerAiMove(chess);
+  }, [fen, gameOver, playerColor, chess, triggerAiMove]);
 
   // Player move
   const handlePlayerMove = useCallback(
     (moveData) => {
       if (isAiThinking || gameOver) return;
-      if (chess.turn() !== playerColor) return;
-
       try {
         const moveResult = chess.move(moveData);
         if (moveResult) {
@@ -186,22 +187,20 @@ export function App() {
             setBotQuote(selectedBot.quotes.check);
           }
 
-          const isEnded = checkGameEnd(chess);
-          if (!isEnded) {
-            setTimeout(() => {
-              triggerAiMove(chess);
-            }, 180);
-          }
+          checkGameEnd(chess);
+          return { ok: true };
         }
-      } catch {
-        // Illegal move
+      } catch (error) {
+        return { ok: false, message: error.message || 'Langkah tidak valid.' };
       }
+      return { ok: false, message: 'Langkah tidak valid.' };
     },
-    [chess, isAiThinking, gameOver, playerColor, isMuted, selectedBot, checkGameEnd, triggerAiMove]
+    [chess, isAiThinking, gameOver, playerColor, isMuted, selectedBot, checkGameEnd]
   );
 
   // Reset Game
   const handleResetGame = () => {
+    cancelAnalysis();
     chess.reset();
     setFen(chess.fen());
     setHistory([]);
@@ -210,15 +209,13 @@ export function App() {
     setHintMove(null);
     setBotQuote(selectedBot.quotes.start);
 
-    if (aiColor === 'w') {
-      setTimeout(() => triggerAiMove(chess), 350);
-    }
+    setHintMove(null);
   };
 
   // Undo Move
   const handleUndoMove = () => {
-    if (isAiThinking || history.length < 2) return;
-    chess.undo();
+    if (isAiThinking || history.length < 1) return;
+    cancelAnalysis();
     chess.undo();
     setFen(chess.fen());
     const hist = chess.history({ verbose: true });
@@ -242,16 +239,14 @@ export function App() {
   };
 
   // Hint
-  const handleGetHint = async () => {
-    if (isAiThinking || gameOver) return;
-    const res = await getBestMove(chess.fen(), 'stockbot');
-    if (res && res.move) {
-      setHintMove(res.move);
-    }
+  const handleGetHint = () => {
+    if (isAiThinking || gameOver || chess.turn() !== playerColor) return;
+    triggerAiMove(chess);
   };
 
   // Switch Bot & Restart Game from scratch
   const handleSelectBot = (botId) => {
+    cancelAnalysis();
     setSelectedBotId(botId);
     const b = BOTS.find((item) => item.id === botId);
 
@@ -271,9 +266,21 @@ export function App() {
       setBotQuote(b.quotes.start);
     }
 
-    if (aiColor === 'w') {
-      setTimeout(() => triggerAiMove(chess), 350);
-    }
+  };
+
+  const handleSelectColor = (color) => {
+    cancelAnalysis();
+    setPlayerColor(color);
+    chess.reset();
+    setFen(chess.fen());
+    setHistory([]);
+    setLastMove(null);
+    setGameOver(false);
+    setGameOverResult('');
+    setGameOverReason('');
+    setIsPlayerWinner(false);
+    setHintMove(null);
+    setIsAiThinking(false);
   };
 
   return (
@@ -287,12 +294,12 @@ export function App() {
         <section className="cc-synth-board-area">
           {/* Top: Opponent Bot Header */}
           <PlayerHeader
-            name={selectedBot.name}
-            rating={selectedBot.elo}
-            flag={selectedBot.flag}
-            avatar={selectedBot.avatar}
-            avatarImage={selectedBot.avatarImage}
-            isBot={true}
+            name={`Lawan · ${aiColor === 'w' ? 'Putih' : 'Hitam'}`}
+            rating=""
+            flag={null}
+            avatar="♟️"
+            avatarImage="/assets/chess-theme/user-image.svg"
+            isBot={false}
             isThinking={isAiThinking}
             capturedPieces={aiColor === 'w' ? capturedBlack : capturedWhite}
             materialDiff={aiColor === 'w' ? materialDiff : -materialDiff}
@@ -308,20 +315,21 @@ export function App() {
               onMakeMove={handlePlayerMove}
               isFlipped={isFlipped}
               lastMove={lastMove}
-              disabled={isAiThinking || gameOver || chess.turn() !== playerColor}
+              hintMove={hintMove}
+              disabled={isAiThinking || gameOver}
               inCheck={chess.inCheck()}
             />
           </div>
 
           {/* Bottom: Player Header (Guest) */}
           <PlayerHeader
-            name="Guest"
+            name={`Anda · ${playerColor === 'w' ? 'Putih' : 'Hitam'}`}
             rating=""
             flag={null}
             avatar="♟️"
             avatarImage="/assets/chess-theme/user-image.svg"
             isBot={false}
-            isThinking={!isAiThinking && chess.turn() === playerColor && !gameOver}
+            isThinking={isAiThinking && chess.turn() === playerColor && !gameOver}
             capturedPieces={playerColor === 'w' ? capturedBlack : capturedWhite}
             materialDiff={playerColor === 'w' ? materialDiff : -materialDiff}
             color={playerColor}
@@ -342,6 +350,10 @@ export function App() {
             isAiThinking={isAiThinking}
             gameOver={gameOver}
             onOpenBotModal={() => setIsBotModalOpen(true)}
+            playerColor={playerColor}
+            sideToMove={chess.turn()}
+            onSelectColor={handleSelectColor}
+            onSubmitMove={handlePlayerMove}
           />
         </section>
       </main>

@@ -6,6 +6,7 @@ export const Chessboard = ({
   onMakeMove,
   isFlipped = false,
   lastMove = null,
+  hintMove = null,
   disabled = false,
   inCheck = false
 }) => {
@@ -138,6 +139,8 @@ export const Chessboard = ({
                   isSelected ? 'square-teal-selected' : ''
                 } ${isLastMove ? 'square-cyan-highlight' : ''} ${
                   isKingInCheck ? 'square-check-glow' : ''
+                } ${hintMove?.from === square ? 'square-ai-hint-from' : ''} ${
+                  hintMove?.to === square ? 'square-ai-hint-to' : ''
                 }`}
                 onClick={() => handleSquareClick(square, piece)}
                 onDragOver={handleDragOver}

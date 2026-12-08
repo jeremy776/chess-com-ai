@@ -441,6 +441,14 @@ body {
   background: radial-gradient(ellipse at center, rgba(239, 68, 68, 0.9) 0%, rgba(220, 38, 38, 0.4) 50%, rgba(0, 0, 0, 0) 80%) !important;
 }
 
+.square-ai-hint-from {
+  box-shadow: inset 0 0 0 4px rgba(250, 204, 21, 0.92), inset 0 0 18px rgba(250, 204, 21, 0.42);
+}
+
+.square-ai-hint-to {
+  box-shadow: inset 0 0 0 4px rgba(74, 222, 128, 0.96), inset 0 0 20px rgba(74, 222, 128, 0.48);
+}
+
 /* Coordinates */
 .cc-synth-coord {
   position: absolute;
@@ -544,6 +552,84 @@ body {
   font-size: 14px;
   font-weight: 700;
   color: #ffffff;
+}
+
+.cc-learning-controls {
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px;
+  color: #e7e3f1;
+  font-size: 13px;
+  border-bottom: 1px solid var(--cc-synth-border);
+}
+
+.cc-learning-color-options {
+  display: flex;
+  gap: 8px;
+}
+
+.cc-learning-color-btn {
+  flex: 1;
+  padding: 8px 12px;
+  color: #ded8eb;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--cc-synth-border);
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.cc-learning-color-btn.selected {
+  color: #fff;
+  background: rgba(6, 182, 212, 0.2);
+  border-color: #06b6d4;
+}
+
+.cc-learning-controls small {
+  color: #b9b2c9;
+  line-height: 1.4;
+}
+
+.cc-move-input-form {
+  display: grid;
+  gap: 7px;
+  padding: 12px 16px;
+  color: #e7e3f1;
+  font-size: 13px;
+  border-bottom: 1px solid var(--cc-synth-border);
+}
+
+.cc-move-input-row {
+  display: flex;
+  gap: 7px;
+}
+
+.cc-move-input-row input {
+  min-width: 0;
+  flex: 1;
+  padding: 8px 10px;
+  color: #fff;
+  background: rgba(12, 8, 23, 0.65);
+  border: 1px solid var(--cc-synth-border);
+  border-radius: 7px;
+}
+
+.cc-move-input-row button {
+  padding: 8px 10px;
+  color: #fff;
+  background: rgba(6, 182, 212, 0.22);
+  border: 1px solid rgba(6, 182, 212, 0.65);
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.cc-move-input-row button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cc-move-input-error {
+  color: #fca5a5;
+  line-height: 1.4;
 }
 
 /* Bot Portrait & White Comic Speech Bubble */
@@ -1086,5 +1172,135 @@ body {
   .cc-synth-square {
     width: 45px;
     height: 45px;
+  }
+}
+
+/* Mobile layout: let the page scroll and keep the board within the viewport. */
+@media (max-width: 768px) {
+  :root {
+    --board-size: min(calc(100vw - 24px), 620px);
+    --panel-height: auto;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    height: auto;
+    width: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background-attachment: scroll;
+  }
+
+  .cc-synth-app-root {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .cc-nav-sidebar {
+    display: none;
+  }
+
+  .cc-synth-main-arena {
+    display: flex;
+    width: 100%;
+    height: auto;
+    min-height: 100dvh;
+    padding: 12px;
+    gap: 14px;
+    overflow: visible;
+  }
+
+  .cc-synth-board-area {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .cc-player-header {
+    width: var(--board-size);
+    max-width: 100%;
+    min-height: 38px;
+  }
+
+  .cc-synth-board-center,
+  .cc-synth-board-container,
+  .cc-synth-board {
+    width: 100%;
+    height: 100%;
+  }
+
+  .cc-synth-board-center {
+    width: var(--board-size);
+    height: var(--board-size);
+    flex: 0 0 auto;
+  }
+
+  .cc-synth-board {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+  }
+
+  .cc-synth-square {
+    width: auto;
+    height: auto;
+    touch-action: manipulation;
+  }
+
+  .cc-synth-coord {
+    font-size: clamp(8px, 2.5vw, 11px);
+  }
+
+  .cc-synth-sidebar-area {
+    width: 100%;
+    max-width: 620px;
+    height: auto;
+    min-height: 0;
+  }
+
+  .cc-synth-panel {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .cc-synth-move-table {
+    flex: 0 0 auto;
+    max-height: 180px;
+    min-height: 64px;
+  }
+
+  .cc-move-input-row input {
+    font-size: 16px;
+  }
+
+  input,
+  textarea {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+}
+
+@media (max-width: 380px) {
+  .cc-synth-main-arena {
+    padding: 8px;
+    gap: 10px;
+  }
+
+  .cc-learning-controls,
+  .cc-move-input-form {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .cc-synth-bot-section {
+    padding: 10px 12px 8px;
   }
 }
